@@ -1,4 +1,7 @@
+'use client'
+
 import ExternalLink from '@/components/ExternalLink'
+import { trackAnalyticsEvent } from '@/lib/analytics'
 import { site } from '@/lib/site'
 
 function embedSrc(url: string) {
@@ -30,7 +33,11 @@ export default function CalendlyEmbed() {
         <p className="t-h3 max-w-xl">
           Sessions are scheduled directly, pick a time that works for you.
         </p>
-        <ExternalLink href={site.calendly} className="btn-solid">
+        <ExternalLink
+          href={site.calendly}
+          className="btn-solid"
+          onClick={() => trackAnalyticsEvent('booking_click')}
+        >
           Book a Session →
         </ExternalLink>
       </div>
