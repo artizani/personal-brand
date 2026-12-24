@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AnalyticsPreferences from '@/components/AnalyticsPreferences'
 import ExternalLink from '@/components/ExternalLink'
 import { site } from '@/lib/site'
 
@@ -12,7 +13,7 @@ export default function Footer() {
           </span>
         </div>
 
-        <nav className="footer-links" aria-label="Social">
+        <nav className="footer-links flex-wrap" aria-label="Footer">
           <ExternalLink href={site.github} className="footer-link" translate="no">
             GitHub
           </ExternalLink>
@@ -22,6 +23,7 @@ export default function Footer() {
           <Link href="/work/#contact-form" className="footer-link">
             Email
           </Link>
+          <AnalyticsPreferences />
         </nav>
       </div>
     </footer>

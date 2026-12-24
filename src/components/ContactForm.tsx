@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
+import { trackAnalyticsEvent } from '@/lib/analytics'
 import { site } from '@/lib/site'
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
@@ -45,12 +46,14 @@ export default function ContactForm() {
           body: data,
         })
         if (!response.ok) throw new Error('Form service returned an error')
-        form.reset()
-        setDirty(false)
-        setStatus('sent')
       } catch {
         setStatus('error')
+        return
       }
+      form.reset()
+      setDirty(false)
+      setStatus('sent')
+      trackAnalyticsEvent('generate_lead')
       return
     }
 
@@ -120,7 +123,7 @@ export default function ContactForm() {
           placeholder="What you’re working on and where you need help…"
         />
       </label>
-      <button type="submit" aria-busy={sending} className="btn-solid">
+      <button type="submit" disabled={sending} aria-busy={sending} className="btn-solid">
         {sending ? 'Sending…' : 'Send Message →'}
       </button>
       <p
