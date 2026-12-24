@@ -1,7 +1,8 @@
 ---
 title: Why compliance software is a trust problem, not a UX problem
-description: Most fintech teams ship features. Few ship confidence.
+description: What regulated software teams can record, test and escalate so operators can verify a filing, investigate a timeout and explain what happened.
 pubDate: 2025-07-21
+updatedDate: 2026-12-24
 tags:
   - compliance
   - fintech
@@ -22,5 +23,15 @@ Trust comes from properties that are almost boring to list: a durable record, a 
 ## Ship the confidence loop
 
 The teams that get this right treat every feature as a claim that has to survive contact with an external source of truth. They design for the moment someone doubts the system, not just the moment they convert. That's slower than a growth sprint, and it's also the only way a compliance product becomes infrastructure instead of a form with a logo on it.
+
+## What to record, test and escalate
+
+Take a filing submitted to a tax authority. A receipt number in the interface is useful because an operator can use it to find what the authority acknowledged. Start with that question and work backwards through the release.
+
+- **Evidence.** Keep the submitted version, the submission time and the authority's acknowledgement together. Record which status came from the authority and which state reflects your own processing. Give authorised operators a way to find the record using the reference a customer can see.
+- **Release check.** In the test environment, make the response time out after the receiving system accepts the filing. Verify that the interface shows the result as pending and that reconciliation can find the existing submission. Test that a retry cannot submit the same filing twice.
+- **Exception.** If reconciliation still can't tell you whether the filing was accepted, give the case to a named operator. Record what they checked, what they decided and when. Keep the original evidence alongside the decision so someone else can review it.
+
+This is part of [the judgment engineers need in large organisations](/writing/what-large-organizations-need/). The people who run the system have to be able to explain its decisions after the team that built it has moved on.
 
 If your compliance roadmap is a list of screens, you're competing on UX. If it's a list of records that stay true over time, you're competing on trust. Only one of those actually compounds.
