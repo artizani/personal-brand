@@ -1,7 +1,8 @@
 ---
 title: What large organisations actually need from engineers
-description: How engineers in large organisations make sound decisions around legacy systems, regulatory obligations and software that teams have to operate.
+description: How software engineers make sound decisions in large organisations, with a worked example from National Grid and a checklist for design reviews.
 pubDate: 2025-06-09
+updatedDate: 2026-12-24
 tags:
   - leadership
   - engineering
@@ -9,18 +10,25 @@ draft: false
 num: "04"
 ---
 
-Large organisations don't fail for lack of clever engineers. They fail because cleverness is the wrong currency once the system has real constraints: regulation, legacy systems, politics, money already spent, and a production estate that can't just be paused for a rewrite.
+Large organisations need software engineers who can improve systems while people are still using them. That calls for judgment about what must keep working, which record people can trust, and what the team can safely change first. Regulation, old integrations and the capacity of the people on call all shape those decisions.
 
-What they actually need is judgment under those constraints. The ability to spot which problem is load-bearing, which abstraction is quietly becoming a trap, and which "modernisation" is just a more expensive way of keeping the same mess.
+## Start with what must keep working
 
-## Cleverness is cheap. Constraints aren't.
+A migration that changes how payments settle or when filings are acknowledged changes what the organisation can promise. Before proposing a new design, walk through one live transaction with the people who handle exceptions. Ask what they do when a vendor is late, when records disagree, or when the person who usually fixes the problem is away. Their answers tell you which behaviour the next version has to preserve.
 
-A brilliant design that can't be operated by the people who inherit it isn't brilliant, it's a liability with good documentation. A migration that ignores the settlement, tax, or safety path isn't really a migration. It's a demo with a blast radius.
+## How National Grid modernised its customer portal
 
-The engineers who end up indispensable in these environments are rarely the loudest voice in a design review. They're the ones asking what happens when the vendor is late, when the data is wrong, when two systems that are both supposed to be the source of truth disagree with each other, when the one person who understood the system finally leaves.
+National Grid's customer portal relied on a billing mainframe. A surge in web traffic could overload the same system that other applications needed. The engineering team kept the mainframe as the authoritative billing record and streamed its changes into a separate read store. New portal pages could read from that store without making a live call to the mainframe. The team moved users onto the new pages in stages. During a mainframe outage partway through the programme, the pages already migrated continued serving. [National Grid's engineering case study](https://www.infoq.com/articles/architecting-real-time-systems-around-mainframe/)
+
+The design decision worth borrowing is to separate the authority to confirm a change from the ability to display the last known record. For a billing design review, work through a specific failure. A customer initiates a payment while the read store is behind. What does the portal show before the authoritative record confirms it? A sensible answer is to show the payment as pending, then reconcile it once confirmation arrives. Also test how support can tell a delayed update from a failed payment. The same distinction matters when a tax filing times out after submission. [What to record, test and escalate in compliance software](/writing/compliance-is-trust/)
 
 ## The real work is translation
 
-You're constantly translating between what the business thinks it bought and what the system can actually do. That takes technical depth, and a refusal to hide behind jargon when the honest answer is uncomfortable. It also takes the humility to keep the software smaller than the organisation's actual ability to run it.
+Engineering, operations and compliance need to agree on what the system will tell a customer during that failure. A technically precise state such as replication lag only helps once someone knows whether to wait, investigate or pause the rollout. Put that decision in the release plan so the people on call can apply it without finding the person who built the system.
 
-If you want to be useful at that scale, stop optimising for elegance in isolation. Optimise for decisions that still look right after they've made contact with operations, audit, and time.
+## A short design-review checklist
+
+- **Critical behaviour.** Which customer or operational action must keep working, and what can safely wait?
+- **Authority and evidence.** Which system confirms the outcome, and what can an operator inspect when two records disagree?
+- **Release and rollback.** What's the smallest change you can release, and which measured failure would make you pause or roll it back?
+- **Ownership.** Who investigates the first exception, and what instructions and access do they have on day one?
