@@ -87,14 +87,14 @@ export default function About() {
             </h1>
 
             <p className="about-hero-description">
-              David Salami is a technology leader and founder focused on systems that operate in the
-              real world, where failure has cost, complexity is unavoidable, and constraints are
-              non-negotiable.
+              David Salami builds software for operations where failure has real costs. He has led
+              delivery of manufacturing and logistics systems for a large oil and gas operation and
+              is building Taxable.ng to simplify digital tax filing.
             </p>
 
             <div className="about-hero-actions">
-              <Link href="/work/" className="btn btn-primary">
-                <span>Work with me</span>
+              <Link href="/work/#contact-form" className="btn btn-primary">
+                <span>Make an advisory enquiry</span>
                 <svg
                   className="btn-arrow"
                   width="14"
@@ -112,9 +112,9 @@ export default function About() {
                   />
                 </svg>
               </Link>
-              <a href="#perspective" className="btn btn-secondary">
-                About David
-              </a>
+              <Link href="/work/" className="btn btn-secondary">
+                Explore advisory services
+              </Link>
             </div>
           </div>
 
