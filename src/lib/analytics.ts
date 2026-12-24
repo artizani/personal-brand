@@ -3,16 +3,6 @@ const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? ''
 export const analyticsConfigured = /^G-[A-Z0-9]+$/.test(measurementId)
 export const analyticsConsentKey = 'analytics-consent'
 
-const campaignParameters = [
-  'utm_id',
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_term',
-  'utm_content',
-  'utm_source_platform',
-]
-
 export type AnalyticsConsent = 'granted' | 'denied'
 
 declare global {
@@ -85,22 +75,21 @@ export function applyAnalyticsConsent(consent: AnalyticsConsent) {
 export function trackAnalyticsPageView() {
   if (!canTrack) return
 
-  const { origin, pathname, search } = window.location
+  const { origin, pathname } = window.location
   if (pathname === lastPagePath) return
 
-  const campaign = new URLSearchParams(search)
-  const pageLocation = new URL(origin + pathname)
-  for (const name of campaignParameters) {
-    const value = campaign.get(name)
-    if (value) pageLocation.searchParams.set(name, value)
+  let pageReferrer = ''
+  if (lastPagePath) {
+    pageReferrer = origin + lastPagePath
+  } else if (document.referrer) {
+    const referrer = new URL(document.referrer)
+    pageReferrer = referrer.origin
+    if (referrer.origin === origin) pageReferrer += referrer.pathname
   }
 
-  const pageReferrer = lastPagePath
-    ? origin + lastPagePath
-    : document.referrer.split(/[?#]/)[0]
   lastPagePath = pathname
   window.gtag?.('set', {
-    page_location: pageLocation.href,
+    page_location: origin + pathname,
     page_referrer: pageReferrer,
   })
   window.gtag?.('event', 'page_view', { send_to: measurementId })
