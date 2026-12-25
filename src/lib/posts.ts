@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
@@ -20,6 +21,8 @@ export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>
 export type Post = PostFrontmatter & {
   slug: string
   content: string
+  /** SHA-256 of the exact source file bytes, frontmatter included. */
+  contentSha256: string
   readingMinutes: number
 }
 
@@ -52,8 +55,8 @@ function listFiles() {
 
 function parseFile(filename: string): Post {
   const slug = filename.replace(/\.mdx?$/, '')
-  const raw = fs.readFileSync(path.join(postsDir, filename), 'utf8')
-  const { data, content } = matter(raw)
+  const bytes = fs.readFileSync(path.join(postsDir, filename))
+  const { data, content } = matter(bytes.toString('utf8'))
   const parsed = postFrontmatterSchema.safeParse(data)
 
   if (!parsed.success) {
@@ -64,6 +67,7 @@ function parseFile(filename: string): Post {
     ...parsed.data,
     slug,
     content,
+    contentSha256: createHash('sha256').update(bytes).digest('hex'),
     readingMinutes: readingMinutes(content),
   }
 }
@@ -128,6 +132,12 @@ export function formatPostDate(value: Date) {
     month: 'long',
     year: 'numeric',
   }).format(value)
+}
+
+/** Commit being built by GitHub Actions; null when unset (local builds) or malformed. */
+export function deploymentCommit() {
+  const sha = process.env.GITHUB_SHA?.trim() ?? ''
+  return /^[0-9a-f]{40}$/i.test(sha) ? sha.toLowerCase() : null
 }
 
 export function siteUrl() {
