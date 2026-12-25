@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { MDXRemote } from 'next-mdx-remote/rsc'
+import remarkGfm from 'remark-gfm'
 import CtaBanner from '@/components/CtaBanner'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import { TagLinks } from '@/components/WritingList'
@@ -82,7 +83,11 @@ export default function WritingPost({ params }: { params: { slug: string } }) {
         <div className="section-y bg-white">
           <div className="max-w-2xl">
             <div data-nbt-article-body>
-              <MDXRemote source={post.content} components={mdxComponents} />
+              <MDXRemote
+                source={post.content}
+                components={mdxComponents}
+                options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
+              />
             </div>
             <p className="mt-12">
               <Link href="/writing/" className="t-link text-[13px] font-semibold uppercase tracking-[0.08em]">
