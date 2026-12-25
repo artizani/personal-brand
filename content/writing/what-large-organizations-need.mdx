@@ -1,8 +1,8 @@
 ---
 title: What large organisations actually need from engineers
-description: How software engineers make sound decisions in large organisations, with a worked example from National Grid and a checklist for design reviews.
+description: How software engineers make sound decisions in large organisations, with a worked example from National Grid, lessons from Taxable and a design-review checklist.
 pubDate: 2025-06-09
-updatedDate: 2026-12-24
+updatedDate: 2026-12-25
 tags:
   - leadership
   - engineering
@@ -12,23 +12,79 @@ num: "04"
 
 Large organisations need software engineers who can improve systems while people are still using them. That calls for judgment about what must keep working, which record people can trust, and what the team can safely change first. Regulation, old integrations and the capacity of the people on call all shape those decisions.
 
+A design review is a good place to exercise that judgment. By the end of one, the team should be able to say what it is protecting, what it is giving up, when it would stop a release and who responds when something goes wrong.
+
 ## Start with what must keep working
 
-A migration that changes how payments settle or when filings are acknowledged changes what the organisation can promise. Before proposing a new design, walk through one live transaction with the people who handle exceptions. Ask what they do when a vendor is late, when records disagree, or when the person who usually fixes the problem is away. Their answers tell you which behaviour the next version has to preserve.
+A migration that changes how payments settle or when filings are acknowledged changes what the organisation can promise. Before proposing a new design, walk through one live transaction with the people who handle exceptions. Ask what they do when a vendor is late, when records disagree, or when the person who usually fixes the problem is away.
+
+Their answers tell you which behaviour the next version has to preserve. Write that behaviour down in plain language before anyone draws the new architecture. A manual workaround may look like waste on a diagram and still be the only thing that catches a bad record.
 
 ## How National Grid modernised its customer portal
 
-National Grid's customer portal relied on a billing mainframe. A surge in web traffic could overload the same system that other applications needed. The engineering team kept the mainframe as the authoritative billing record and streamed its changes into a separate read store. New portal pages could read from that store without making a live call to the mainframe. The team moved users onto the new pages in stages. During a mainframe outage partway through the programme, the pages already migrated continued serving. [National Grid's engineering case study](https://www.infoq.com/articles/architecting-real-time-systems-around-mainframe/)
+National Grid's customer portal relied on a billing mainframe. A surge in web traffic could overload the same system that other applications needed. The engineering team kept the mainframe as the authoritative billing record and streamed its changes into a separate read store. New portal pages could read from that store without making a live call to the mainframe.
 
-The design decision worth borrowing is to separate the authority to confirm a change from the ability to display the last known record. For a billing design review, work through a specific failure. A customer initiates a payment while the read store is behind. What does the portal show before the authoritative record confirms it? A sensible answer is to show the payment as pending, then reconcile it once confirmation arrives. Also test how support can tell a delayed update from a failed payment. The same distinction matters when a tax filing times out after submission. [What to record, test and escalate in compliance software](/writing/compliance-is-trust/)
+The team moved users onto the new pages in stages. During a mainframe outage partway through the programme, the pages already migrated continued serving. The full account is in [National Grid's engineering case study](https://www.infoq.com/articles/architecting-real-time-systems-around-mainframe/).
+
+The design decision worth borrowing is to separate the authority to confirm a change from the ability to display the last known record.
+
+## Work through one failure in detail
+
+The exercise below adapts that idea for a billing design review. It is not a description of what National Grid built.
+
+A customer initiates a payment while the read store is behind. What does the portal show before the authoritative record confirms it? A sensible answer is to show the payment as pending, then reconcile it once confirmation arrives. The review should also settle what support can see and what the team does next.
+
+- **Payment submitted, not yet confirmed.** The customer sees pending, with the time of submission. Support checks whether the authoritative system received the request. The team waits within the agreed limit.
+- **Confirmed, but the read store is behind.** The customer sees pending until the update arrives. Support checks the confirmation in the authoritative record. The team investigates the delay if it passes the limit.
+- **Rejected by the authoritative system.** The customer sees failed, with a clear next step. Support checks the recorded reason for the rejection. The team checks whether other payments are affected.
+- **No clear outcome.** The customer sees pending, with advice not to pay again yet. Support checks the submission reference in both systems. The team reconciles the records before any retry.
+
+Spend the most time on the unresolved payment. If support can't tell a delayed update from a failed payment, a customer may be told to pay twice. The same distinction matters when a tax filing times out after submission, which I cover in [What to record, test and escalate in compliance software](/writing/compliance-is-trust/).
+
+## What working on Taxable taught me about status
+
+Working on Taxable’s e-invoicing made the distinction between sending a request and knowing the outcome tangible for me. Our public API describes an invoice that can still be transmitting while Taxable checks for acknowledgement. That intermediate state matters to the business that issued the invoice and to the support team trying to explain what happened. [Taxable’s e-invoicing integration guide](https://taxable.ng/docs/api/guides/access-point)
+
+I’d put two checks in the design review. First, simulate the acknowledgement arriving after the caller times out. Check that the customer can see the outcome is still pending and that support can find the original invoice by its reference before anyone retries. Then give the unresolved case to someone who didn’t build the integration. Ask them to explain what we know, what we’re waiting for and who owns the next check. That tells me whether the workflow will still make sense when the people who built it are off call.
+
+## Write down the trade-off and when to revisit it
+
+A separate read store protects the mainframe from web traffic, but the portal can then show information that is out of date. That may be a good trade. The people affected by it still need to know it was made.
+
+AWS's guidance on [understanding trade-offs](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops-understanding-tradeoffs.html) connects operational choices and their costs to the consequences for the workload. In a design review, you can apply that with a record of five lines:
+
+- **Decision:** Portal pages read from the separate store.
+- **Benefit:** Page views no longer depend on a live mainframe call.
+- **Cost:** A customer may briefly see an older balance or a pending payment.
+- **Threshold:** The longest delay that support and operations have agreed they can handle.
+- **Revisit owner:** The named person who reopens the decision if the threshold is crossed.
+
+The threshold makes the decision testable. "Some delay is acceptable" can't be checked. A limit agreed with the support team can be measured, monitored and challenged.
 
 ## The real work is translation
 
-Engineering, operations and compliance need to agree on what the system will tell a customer during that failure. A technically precise state such as replication lag only helps once someone knows whether to wait, investigate or pause the rollout. Put that decision in the release plan so the people on call can apply it without finding the person who built the system.
+Engineering, operations and compliance need to agree on what the system will tell a customer during that failure. A technically precise state such as replication lag only helps once someone knows whether to wait, investigate or pause the rollout.
+
+Put that decision in the release plan so the people on call can apply it without finding the person who built the system. For example, "replication lag is high" becomes "payments are being accepted, but confirmations are late. Tell customers not to pay again, and pause the rollout if the delay passes the agreed limit."
+
+## Treat each release stage as a test
+
+Releasing to a small group limits how many people a fault can reach. It doesn't show that the change is safe. A quiet first stage may only mean that nobody in the group made a late payment or hit a disputed record.
+
+Google's [SRE practices](https://sre.google/workbook/part-II-practices/) cover canarying changes alongside incident response, load and configuration. Before each stage, decide which signal you'll watch, which cases the stage must include and what result would stop you. Then check that rollback still works once new records have been written, because reverting the code may not revert the data.
+
+## Hand over ownership deliberately
+
+A system isn't ready to hand over because its build is finished. Google's account of [SRE team lifecycles](https://sre.google/workbook/team-lifecycles/) treats on-call and engagement as something teams move into by stages. The useful lesson here is to check that the receiving team is ready before it takes responsibility.
+
+Have someone who didn't build the system work through the pending-payment failure using only the written instructions and their own access. Anything they have to ask for is a gap to close before release. AWS's guidance on the [operating model](https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/operating-model.html) makes a related point about aligning ownership and operating responsibilities with the work and the customer outcome.
 
 ## A short design-review checklist
 
 - **Critical behaviour.** Which customer or operational action must keep working, and what can safely wait?
 - **Authority and evidence.** Which system confirms the outcome, and what can an operator inspect when two records disagree?
+- **Trade-off.** What are we giving up, what limit have we agreed, and who reopens the decision if we cross it?
 - **Release and rollback.** What's the smallest change you can release, and which measured failure would make you pause or roll it back?
 - **Ownership.** Who investigates the first exception, and what instructions and access do they have on day one?
+
+If the review can't answer one of these, give the question an owner and a date before the release goes ahead. Start with the failure your support team already knows best.
