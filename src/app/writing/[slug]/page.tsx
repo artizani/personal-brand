@@ -5,7 +5,7 @@ import CtaBanner from '@/components/CtaBanner'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import { TagLinks } from '@/components/WritingList'
 import { mdxComponents } from '@/components/mdx'
-import { formatPostDate, getPost, getPostSlugs, siteUrl } from '@/lib/posts'
+import { deploymentCommit, formatPostDate, getPost, getPostSlugs, siteUrl } from '@/lib/posts'
 
 export function generateStaticParams() {
   return getPostSlugs().map((slug) => ({ slug }))
@@ -15,6 +15,7 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   const post = getPost(params.slug)
   if (!post) return { title: 'Writing — David Salami' }
   const url = `${siteUrl()}/writing/${post.slug}/`
+  const commit = deploymentCommit()
   return {
     title: `${post.title} — David Salami`,
     description: post.description,
@@ -32,6 +33,10 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
       card: 'summary',
       title: post.title,
       description: post.description,
+    },
+    other: {
+      'nbt-content-sha256': post.contentSha256,
+      ...(commit ? { 'nbt-deployment-commit': commit } : {}),
     },
   }
 }
@@ -76,7 +81,9 @@ export default function WritingPost({ params }: { params: { slug: string } }) {
         </header>
         <div className="section-y bg-white">
           <div className="max-w-2xl">
-            <MDXRemote source={post.content} components={mdxComponents} />
+            <div data-nbt-article-body>
+              <MDXRemote source={post.content} components={mdxComponents} />
+            </div>
             <p className="mt-12">
               <Link href="/writing/" className="t-link text-[13px] font-semibold uppercase tracking-[0.08em]">
                 ← All writing
